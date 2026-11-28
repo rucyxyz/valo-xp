@@ -4,10 +4,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import cv2
 import capture
 
+# acceptグループを削除（Valorantには受諾画面が存在しないため）
 GROUPS = {
     "home":   ["play"],
     "party":  ["mode_spike", "queue"],
-    "accept": ["accept"],
     "agent":  ["agent", "lockin"],
     "end":    ["continue"],
 }
