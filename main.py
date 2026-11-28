@@ -147,8 +147,8 @@ def main():
 
     set_mode("SYNC")
     threading.Thread(target=aim_thread, daemon=True).start()
-    keyboard.add_hotkey("f12", lambda: STATE.__setitem__("run", False))
-    print("開始。F12=停止。Valorantのウィンドウをアクティブにしてください")
+    keyboard.add_hotkey("ctrl+alt+q", lambda: STATE.__setitem__("run", False))
+    print("開始。ctrl+alt+q=停止。Valorantのウィンドウをアクティブにしてください")
 
     try:
         while STATE["run"]:
