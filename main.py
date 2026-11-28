@@ -3,7 +3,8 @@ import keyboard
 import config as cfg, capture, inputs, vision
 
 STATE = {"run": True, "firing": False}
-st = {"mode": "SYNC", "t": 0.0, "matches": 0, "last_click": 0.0, "next_jiggle": 0.0}
+# 最新UIではホーム画面とモード選択画面が統合されているため、初期状態をMODEにする
+st = {"mode": "MODE", "t": 0.0, "matches": 0, "last_click": 0.0, "next_jiggle": 0.0}
 start_ts = time.time()
 
 
@@ -48,23 +49,23 @@ def tick():
     now = time.time()
     if (cfg.MAX_MATCHES and st["matches"] >= cfg.MAX_MATCHES) or \
        (cfg.MAX_MINUTES and now - start_ts > cfg.MAX_MINUTES * 60):
-        print(f"\n完了: {st['matches']}試合 / 約{int(now-start_ts)}秒")
+        print(f"\n[END] {st['matches']} matches / {int(now-start_ts)} sec")
         STATE["run"] = False
         return
 
     frame = capture.grab_full()
 
-    # --- 優先シグナル ---
-    # accept の検知を削除（Valorantには受諾画面がないため）
+    # --- Priority Signals ---
+    # accept(受諾)画面はValorantに存在しないため削除
     
     if (h := vision.match_template(frame, "lockin")):
         if can_click(1.5):
-            inputs.click(h[0], h[1]); print("ロック"); set_mode("LOADING")
+            inputs.click(h[0], h[1]); print("[AGENT] Lock-in"); set_mode("LOADING")
         return
     if (h := vision.match_template(frame, "continue")):
         if st["mode"] != "END":
             st["matches"] += 1
-            print(f"[{st['matches']}] 試合終了 累計XP目安 {st['matches']*1000}")
+            print(f"[{st['matches']}] Match Ended")
             set_mode("END")
         if can_click(2.0):
             inputs.click(h[0], h[1])
@@ -73,6 +74,7 @@ def tick():
     m = st["mode"]
 
     if m == "SYNC":
+        # もしplayテンプレートが見つかればメニューへ（互換性のため残す）
         if vision.match_template(frame, "play"):
             set_mode("MENU")
         elif now - st["t"] > 5:
@@ -90,22 +92,20 @@ def tick():
     elif m == "MODE":
         h = vision.match_template(frame, f"mode_{cfg.MODE}")
         if h and can_click(2.0):
-            inputs.click(h[0], h[1]); set_mode("QUEUE")
+            inputs.click(h[0], h[1]); print("[MODE] Clicked SPIKE RUSH"); set_mode("QUEUE")
         elif now - st["t"] > 8:
             keyboard.send("esc"); set_mode("SYNC")
 
     elif m == "QUEUE":
         h = vision.match_template(frame, "queue")
         if h and can_click(2.0):
-            inputs.click(h[0], h[1])
-            # 受諾画面はないので、直接エージェント選択（スパイクラッシュならロード）へ移行
+            inputs.click(h[0], h[1]); print("[QUEUE] Clicked FIND MATCH")
+            # 受諾画面はないので、直接エージェント選択（またはロード）へ移行
             set_mode("AGENT")
         elif now - st["t"] > 10:
             set_mode("SYNC")
 
     elif m == "AGENT":
-        # スパイクラッシュではエージェント選択がないため、ここは実質的な待機（ロード待ち）
-        # カスタムのスタンダード等で回す場合は agent テンプレートを検知してクリック
         h = vision.match_template(frame, "agent")
         if h and can_click(1.0):
             inputs.click(h[0], h[1])
@@ -114,11 +114,13 @@ def tick():
 
     elif m == "LOADING":
         if now - st["t"] > 25:
+            print("[MATCH] In-game (Timer started)")
             set_mode("MATCH")
 
     elif m == "MATCH":
         if now >= st["next_jiggle"]:
             inputs.jiggle()
+            print("[MATCH] Jiggle (AFK avoidance)")
             import random
             st["next_jiggle"] = now + random.uniform(cfg.AFK_MIN, cfg.AFK_MAX)
         if now - st["t"] > cfg.T_END:
@@ -133,7 +135,7 @@ def tick():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dry", action="store_true", help="クリックせず判定だけ")
+    ap.add_argument("--dry", action="store_true", help="Dry run without input")
     ap.add_argument("--aim", action="store_true")
     ap.add_argument("--matches", type=int, default=0)
     ap.add_argument("--minutes", type=int, default=0)
@@ -142,10 +144,10 @@ def main():
     cfg.AIM_ASSIST = a.aim
     inputs.DRY = a.dry
 
-    set_mode("SYNC")
+    set_mode("MODE")  # 最新UI用に初期状態をMODEに変更
     threading.Thread(target=aim_thread, daemon=True).start()
     keyboard.add_hotkey("ctrl+alt+q", lambda: STATE.__setitem__("run", False))
-    print("開始。ctrl+alt+q=停止。Valorantのウィンドウをアクティブにしてください")
+    print("Start. ctrl+alt+q = Stop. Please focus Valorant window.")
 
     try:
         while STATE["run"]:
