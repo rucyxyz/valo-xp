@@ -14,16 +14,14 @@ SCREEN_W, SCREEN_H = 1920, 1080
 TEMPLATE_THRESH = 0.82
 MAX_MATCHES = 0
 MAX_MINUTES = 0
-
 AFK_MIN, AFK_MAX = 2.0, 4.0
 T_END = 200
+DRY = False
 
 def grab_full():
     img = ImageGrab.grab(bbox=(0, 0, SCREEN_W, SCREEN_H))
     frame = np.array(img)
     return cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
-
-DRY = False
 
 def click(x, y):
     if DRY: return
@@ -126,13 +124,72 @@ def tick():
             set_mode("QUEUE")
             return
 
+def run_grab(args):
+    os.makedirs("templates", exist_ok=True)
+    os.makedirs("dump", exist_ok=True)
+    name = args[0]
+    frame = grab_full()
+    cv2.imwrite("dump/frame.png", frame)
+    
+    if len(args) >= 5:
+        x, y, w, h = map(int, args[1:5])
+    else:
+        print("ドラッグで囲んで Enter")
+        x, y, w, h = cv2.selectROI("grab", frame, showCrosshair=True)
+        if w < 4 or h < 4: sys.exit("選択なし")
+    
+    crop = frame[y:y+h, x:x+w]
+    cv2.imwrite(f"templates/{name}.png", crop)
+    print(f"{name}: {w}x{h} std={crop.std():.1f} saved.")
+
+def run_probe(args):
+    os.makedirs("dump", exist_ok=True)
+    frame = grab_full()
+    cv2.imwrite("dump/frame.png", frame)
+    ann = frame.copy()
+    
+    targets = ["play", "mode_spike", "queue", "agent", "lockin", "continue"]
+    for i in range(1, 10):
+        targets.append(f"agent{i}")
+        
+    for n in targets:
+        tpl_path = f"templates/{n}.png"
+        if not os.path.exists(tpl_path):
+            continue
+        tpl = cv2.imread(tpl_path)
+        if tpl is None: continue
+        if frame.shape[0] < tpl.shape[0] or frame.shape[1] < tpl.shape[1]:
+            continue
+        
+        res = cv2.matchTemplate(frame, tpl, cv2.TM_CCOEFF_NORMED)
+        _, mx, _, loc = cv2.minMaxLoc(res)
+        hit = mx >= TEMPLATE_THRESH
+        print(f"{n:12} score={mx:.3f} at={loc}{'  ★' if hit else ''}")
+        
+        if hit:
+            cv2.rectangle(ann, loc, (loc[0]+tpl.shape[1], loc[1]+tpl.shape[0]), (0,0,255), 2)
+            
+    cv2.imwrite("dump/annotated.png", ann)
+    print("\n保存: dump/frame.png / dump/annotated.png")
+
 def main():
     global MAX_MATCHES, MAX_MINUTES, DRY
     ap = argparse.ArgumentParser()
+    ap.add_argument("command", nargs="?", default="run", choices=["run", "grab", "probe"])
+    ap.add_argument("args", nargs="*")
     ap.add_argument("--dry", action="store_true", help="Dry run without input")
     ap.add_argument("--matches", type=int, default=0)
     ap.add_argument("--minutes", type=int, default=0)
     a = ap.parse_args()
+    
+    if a.command == "grab":
+        if not a.args: sys.exit("usage: python main.py grab <name> [x y w h]")
+        run_grab(a.args)
+        return
+    if a.command == "probe":
+        run_probe(a.args)
+        return
+
     MAX_MATCHES, MAX_MINUTES = a.matches, a.minutes
     DRY = a.dry
 
