@@ -55,10 +55,8 @@ def tick():
     frame = capture.grab_full()
 
     # --- 優先シグナル ---
-    if (h := vision.match_template(frame, "accept")):
-        if can_click(0.8):
-            inputs.click(h[0], h[1]); print("受諾"); set_mode("AGENT")
-        return
+    # accept の検知を削除（Valorantには受諾画面がないため）
+    
     if (h := vision.match_template(frame, "lockin")):
         if can_click(1.5):
             inputs.click(h[0], h[1]); print("ロック"); set_mode("LOADING")
@@ -99,15 +97,15 @@ def tick():
     elif m == "QUEUE":
         h = vision.match_template(frame, "queue")
         if h and can_click(2.0):
-            inputs.click(h[0], h[1]); set_mode("ACCEPT")
+            inputs.click(h[0], h[1])
+            # 受諾画面はないので、直接エージェント選択（スパイクラッシュならロード）へ移行
+            set_mode("AGENT")
         elif now - st["t"] > 10:
             set_mode("SYNC")
 
-    elif m == "ACCEPT":
-        if now - st["t"] > cfg.T_ACCEPT:
-            keyboard.send("esc"); set_mode("SYNC")
-
     elif m == "AGENT":
+        # スパイクラッシュではエージェント選択がないため、ここは実質的な待機（ロード待ち）
+        # カスタムのスタンダード等で回す場合は agent テンプレートを検知してクリック
         h = vision.match_template(frame, "agent")
         if h and can_click(1.0):
             inputs.click(h[0], h[1])
