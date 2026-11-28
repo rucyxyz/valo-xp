@@ -3,8 +3,7 @@ import keyboard
 import config as cfg, capture, inputs, vision
 
 STATE = {"run": True, "firing": False}
-# 最新UIではホーム画面とモード選択画面が統合されているため、初期状態をMODEにする
-st = {"mode": "MODE", "t": 0.0, "matches": 0, "last_click": 0.0, "next_jiggle": 0.0}
+st = {"mode": "QUEUE", "t": 0.0, "matches": 0, "last_click": 0.0, "next_jiggle": 0.0}
 start_ts = time.time()
 
 
@@ -55,9 +54,6 @@ def tick():
 
     frame = capture.grab_full()
 
-    # --- Priority Signals ---
-    # accept(受諾)画面はValorantに存在しないため削除
-    
     if (h := vision.match_template(frame, "lockin")):
         if can_click(1.5):
             inputs.click(h[0], h[1]); print("[AGENT] Lock-in"); set_mode("LOADING")
@@ -74,7 +70,6 @@ def tick():
     m = st["mode"]
 
     if m == "SYNC":
-        # もしplayテンプレートが見つかればメニューへ（互換性のため残す）
         if vision.match_template(frame, "play"):
             set_mode("MENU")
         elif now - st["t"] > 5:
@@ -90,11 +85,8 @@ def tick():
                 set_mode("SYNC")
 
     elif m == "MODE":
-        h = vision.match_template(frame, f"mode_{cfg.MODE}")
-        if h and can_click(2.0):
-            inputs.click(h[0], h[1]); print("[MODE] Clicked SPIKE RUSH"); set_mode("QUEUE")
-        elif now - st["t"] > 8:
-            keyboard.send("esc"); set_mode("SYNC")
+        print("[MODE] Skipped (Manual selection assumed)")
+        set_mode("QUEUE")
 
     elif m == "QUEUE":
         h = vision.match_template(frame, "queue")
@@ -144,7 +136,7 @@ def main():
     cfg.AIM_ASSIST = a.aim
     inputs.DRY = a.dry
 
-    set_mode("MODE")  # 最新UI用に初期状態をMODEに変更
+    set_mode("QUEUE")  
     threading.Thread(target=aim_thread, daemon=True).start()
     keyboard.add_hotkey("ctrl+alt+q", lambda: STATE.__setitem__("run", False))
     print("Start. ctrl+alt+q = Stop. Please focus Valorant window.")
