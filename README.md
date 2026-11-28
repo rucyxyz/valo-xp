@@ -14,7 +14,6 @@ git clone https://github.com/rucyxyz/valo-xp
 cd valo-xp
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
 ```
 
 ## テンプレートの準備
