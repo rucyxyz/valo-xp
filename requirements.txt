@@ -1,0 +1,5 @@
+mss==10.0.0
+opencv-python==4.11.0.86
+numpy==2.2.1
+pydirectinput==1.0.4
+keyboard==0.13.5
