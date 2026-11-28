@@ -1,5 +1,0 @@
-keyboard
-numpy
-opencv-python
-pillow
-pywin32
