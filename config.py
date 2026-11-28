@@ -1,14 +1,14 @@
 SCREEN_W, SCREEN_H = 1920, 1080
 TEMPLATE_THRESH = 0.82
 
-MODE = "spike"          # spike / tdm / dm
-MAX_MATCHES = 0         # 0=無制限
-MAX_MINUTES = 0         # 0=無制限
+MODE = "spike"
+MAX_MATCHES = 0
+MAX_MINUTES = 0
 
 AFK_MIN, AFK_MAX = 6.0, 11.0
 AIM_ASSIST = False
 
-T_ACCEPT, T_AGENT, T_LOADING, T_END, T_MENU = 90, 30, 120, 200, 20
+T_AGENT, T_END = 30, 200
 
 SEARCH_W, SEARCH_H = 700, 700
 ENEMY_HSV_LO, ENEMY_HSV_HI = (20, 110, 150), (38, 255, 255)
