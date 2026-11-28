@@ -11,9 +11,6 @@ from PIL import ImageGrab
 import win32api
 import win32con
 
-# ==========================================
-# 設定 (旧 config.py)
-# ==========================================
 SCREEN_W, SCREEN_H = 1920, 1080
 TEMPLATE_THRESH = 0.82
 
@@ -23,17 +20,11 @@ MAX_MINUTES = 0
 AFK_MIN, AFK_MAX = 6.0, 11.0
 T_AGENT, T_END = 30, 200
 
-# ==========================================
-# 画面キャプチャ (旧 capture.py)
-# ==========================================
 def grab_full():
     img = ImageGrab.grab(bbox=(0, 0, SCREEN_W, SCREEN_H))
     frame = np.array(img)
     return cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
 
-# ==========================================
-# 入力操作 (旧 inputs.py)
-# ==========================================
 DRY = False
 
 def click(x, y):
@@ -53,9 +44,6 @@ def jiggle():
     keyboard.send(key)
     print(f"[INPUT] Jiggle: {key}")
 
-# ==========================================
-# 画像認識 (旧 vision.py)
-# ==========================================
 def match_template(frame, name):
     tpl_path = f"templates/{name}.png"
     if not os.path.exists(tpl_path):
@@ -71,9 +59,6 @@ def match_template(frame, name):
         return (loc[0] + tpl.shape[1] // 2, loc[1] + tpl.shape[0] // 2)
     return None
 
-# ==========================================
-# メインロジック (旧 main.py)
-# ==========================================
 STATE = {"run": True}
 st = {"mode": "QUEUE", "t": 0.0, "matches": 0, "last_click": 0.0, "next_jiggle": 0.0}
 start_ts = time.time()
@@ -92,7 +77,6 @@ def set_mode(m):
 def tick():
     now = time.time()
     
-    # 終了判定
     if (MAX_MATCHES and st["matches"] >= MAX_MATCHES) or \
        (MAX_MINUTES and now - start_ts > MAX_MINUTES * 60):
         print(f"\n[END] {st['matches']} matches / {int(now-start_ts)} sec")
@@ -102,7 +86,6 @@ def tick():
     frame = grab_full()
     m = st["mode"]
 
-    # --- 優先シグナル ---
     if (h := match_template(frame, "continue")):
         if st["mode"] != "END":
             st["matches"] += 1
@@ -117,7 +100,6 @@ def tick():
             click(h[0], h[1]); print("[AGENT] Lock-in"); set_mode("LOADING")
         return
 
-    # --- 状態遷移 ---
     if m == "SYNC":
         if match_template(frame, "play"):
             set_mode("MENU")
