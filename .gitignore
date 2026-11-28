@@ -1,7 +1,0 @@
-__pycache__/
-*.pyc
-.venv/
-venv/
-dump/
-*.log
-session_*.csv
