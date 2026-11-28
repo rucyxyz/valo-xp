@@ -142,8 +142,7 @@ def main():
     a = ap.parse_args()
     cfg.MAX_MATCHES, cfg.MAX_MINUTES = a.matches, a.minutes
     cfg.AIM_ASSIST = a.aim
-    if a.dry:
-        inputs.click = lambda x, y: None
+    inputs.DRY = a.dry
 
     set_mode("SYNC")
     threading.Thread(target=aim_thread, daemon=True).start()
