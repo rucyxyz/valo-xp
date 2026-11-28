@@ -4,8 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import cv2, numpy as np
 import config as cfg, capture
 
-TARGETS = ["play", "mode_spike", "mode_tdm", "mode_dm",
-           "queue", "accept", "agent", "lockin", "continue"]
+TARGETS = ["play", "mode_spike", "queue", "agent", "lockin", "continue"]
 
 os.makedirs("dump", exist_ok=True)
 
