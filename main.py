@@ -14,7 +14,8 @@ SCREEN_W, SCREEN_H = 1920, 1080
 TEMPLATE_THRESH = 0.82
 MAX_MATCHES = 0
 MAX_MINUTES = 0
-AFK_MIN, AFK_MAX = 6.0, 11.0
+
+AFK_MIN, AFK_MAX = 2.0, 4.0
 T_END = 200
 
 def grab_full():
@@ -38,7 +39,10 @@ def jiggle():
         return
     key = random.choice(['w', 'a', 's', 'd', 'space'])
     keyboard.send(key)
-    print(f"[INPUT] Jiggle: {key}")
+    dx = random.randint(-15, 15)
+    dy = random.randint(-15, 15)
+    win32api.mouse_event(win32con.MOUSEEVENTF_MOVE, dx, dy, 0, 0)
+    print(f"[INPUT] Jiggle: {key} (Mouse move {dx}, {dy})")
 
 def match_template(frame, name):
     tpl_path = f"templates/{name}.png"
@@ -88,10 +92,12 @@ def tick():
             return
 
     elif m == "AGENT":
-        h_agent = match_template(frame, "agent")
-        if h_agent and can_click():
-            click(h_agent[0], h_agent[1]); print("[AGENT] Agent Selected")
-            return
+        for i in range(1, 10):
+            h_agent = match_template(frame, f"agent{i}")
+            if h_agent and can_click():
+                click(h_agent[0], h_agent[1]); print(f"[AGENT] Agent {i} Selected")
+                return
+        
         h_lock = match_template(frame, "lockin")
         if h_lock and can_click():
             click(h_lock[0], h_lock[1]); print("[AGENT] Locked In")
